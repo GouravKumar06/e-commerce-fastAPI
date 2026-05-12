@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Path
 from services.products import get_all_products
 
 app = FastAPI()
@@ -10,14 +10,22 @@ def root():
 
 # dynamic routing
 @app.get("/get_product_via_id/{product_id}")
-def get_product_via_id(product_id: int):
-    products = {
-        1: {"name": "Product 1", "price": 9.99},
-        2: {"name": "Product 2", "price": 19.99},
-        3: {"name": "Product 3", "price": 29.99},
-    }
-    return products.get(product_id, {"error": "Product not found"})  #dict.get(key,default)
+def get_product_via_id(
+    product_id: str = Path(
+        ..., 
+        min_length=20,
+        max_length=40,
+        description="The ID of the product to retrieve"
+    )
+):
+    products = get_all_products()
 
+    product = [p for p in products if p.get("id") == product_id]
+
+    if not product:
+        raise HTTPException(status_code=404, detail=f"No Product found with this id={product_id}")
+    
+    return product[0]
 
 # importing the fucntion from the third file
 @app.get("/products")
